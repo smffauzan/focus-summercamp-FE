@@ -13,9 +13,6 @@ export default defineConfig(({ command, mode }) => ({
       hmr: {
         overlay: false,
       },
-      proxy: {
-        "/api": "http://localhost:3001",
-      },
     },
   }),
   resolve: {

@@ -2,12 +2,14 @@ import { useState, useCallback, useMemo, useEffect } from "react";
 import {
   getStudents,
   saveStudents,
+  fetchStudentsFromBackend,
   addStudent as apiAddStudent,
   updateStudent as apiUpdateStudent,
   deleteStudent as apiDeleteStudent,
   type Student,
   type AttendanceRecord,
 } from "@/data/mockData";
+import { API_ENDPOINTS } from "@/config/api";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
@@ -18,7 +20,16 @@ export function useAttendance() {
   const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
-    getStudents().then(setStudents);
+    // Load students from backend on mount, fall back to localStorage if backend unavailable
+    fetchStudentsFromBackend()
+      .then((data) => {
+        setStudents(data);
+        saveStudents(data);
+      })
+      .catch(() => {
+        // Fallback to localStorage if backend is unreachable
+        setStudents(getStudents());
+      });
   }, []);
 
   const dateKey = format(selectedDate, "yyyy-MM-dd");
@@ -78,7 +89,7 @@ export function useAttendance() {
         studentName: students.find((s) => s.id === r.studentId)?.name ?? r.studentId,
       }));
       
-      const response = await fetch("/api/sync-attendance", {
+      const response = await fetch(API_ENDPOINTS.syncAttendance, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ records: enrichedRecords, date: dateKey }),
